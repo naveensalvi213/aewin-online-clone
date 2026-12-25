@@ -294,6 +294,7 @@
 <script>
 (function () {
   window.VOLT_API_ENDPOINT = window.VOLT_API_ENDPOINT || "https://rox-gemini-relay.onrender.com/api/rox-chat";
+  try { fetch("https://rox-gemini-relay.onrender.com/health", { mode: "cors", keepalive: true }).catch(function(){}); } catch (e) {}
 
   var WA_NUMBER = "919358795758";
   var wrap = document.getElementById("wobnimo-volt-wrap");
