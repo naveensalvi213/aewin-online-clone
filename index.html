@@ -189,13 +189,14 @@
     height: 416px;
     max-height: calc(100vh - 210px);
     border-radius: 18px;
-    background: rgba(12, 12, 16, 0.96);
+    background: #0d0d12;
     border: 1px solid rgba(255, 255, 255, 0.16);
-    box-shadow: 0 28px 70px rgba(0, 0, 0, 0.8), 0 0 36px rgba(160, 92, 255, 0.16);
-    backdrop-filter: blur(16px);
-    -webkit-backdrop-filter: blur(16px);
+    box-shadow: 0 22px 54px rgba(0, 0, 0, 0.78);
     overflow: hidden;
     margin-bottom: 4px;
+    contain: layout paint style;
+    transform: translateZ(0);
+    will-change: transform;
   }
   #volt-chat.open { display: flex; }
   .vc-head {
@@ -242,12 +243,16 @@
   .vc-ch.on { background: rgba(160,92,255,0.3); border-color: rgba(160,92,255,0.65); color: #fff; }
   .vc-form {
     display: flex; gap: 6px; padding: 10px; border-top: 1px solid rgba(255,255,255,0.08);
+    contain: layout style;
   }
   .vc-form input {
     flex: 1; min-width: 0; border-radius: 10px; border: 1px solid rgba(255,255,255,0.16);
-    background: rgba(255,255,255,0.05); color: #fff; padding: 9px 11px; font-size: 12.5px; outline: none;
+    background: #17171f; color: #fff; caret-color: #d8b4fe;
+    padding: 9px 11px; font-size: 13.5px; line-height: 1.3; outline: none;
+    transition: none; font-family: inherit;
+    -webkit-appearance: none; appearance: none;
   }
-  .vc-form input:focus { border-color: rgba(160,92,255,0.7); }
+  .vc-form input:focus { border-color: rgba(160,92,255,0.75); }
   .vc-send {
     border: 0; border-radius: 10px; padding: 0 14px; font-weight: 700; font-size: 12.5px; cursor: pointer;
     background: linear-gradient(180deg, #f4f6f8 0%, #b5bcc7 100%); color: #0a0a0c;
@@ -258,6 +263,7 @@
   }
 
   @media (max-width: 640px) {
+    .vc-form input { font-size: 16px; }
     #wobnimo-volt-wrap { left: 10px; bottom: 10px; }
     #volt-stage, #volt-stage wobnimo-mascot { width: 104px; height: 104px; }
     #volt-bubble { position: fixed; left: 114px; bottom: 40px; max-width: calc(100vw - 130px); font-size: 11px; padding: 7px 11px; border-radius: 14px 14px 14px 4px; }
@@ -281,7 +287,7 @@
     </div>
     <div id="vcTypingBar" style="display:none;padding:6px 12px 2px;"><span class="vc-m bot typing" style="padding:8px 13px;"><span class="vc-dots"><span></span><span></span><span></span></span></span></div>
     <form class="vc-form" id="vcForm">
-      <input id="vcInput" type="text" placeholder="Tell Rox what you want built…" autocomplete="off" />
+      <input id="vcInput" type="text" placeholder="Tell Rox what you want built…" autocomplete="off" autocorrect="off" autocapitalize="sentences" spellcheck="false" enterkeyhint="send" />
       <button class="vc-send" type="submit">Send</button>
     </form>
   </div>
@@ -379,7 +385,12 @@
     });
     return best;
   }
+  var lastSleepReset = 0;
   function resetSleep() {
+    if (chat.classList.contains("open")) return;
+    var now = Date.now();
+    if (now - lastSleepReset < 1000) return;
+    lastSleepReset = now;
     clearTimeout(sleepTimer);
     sleepTimer = setTimeout(function () { if (!chat.classList.contains("open") && !isWaiting) setState("sleeping"); }, 22000);
   }
@@ -391,6 +402,7 @@
     scrollTimer = setTimeout(function () { setState(currentSectionState()); }, 450);
   }, { passive: true });
   window.addEventListener("pointermove", function () {
+    if (chat.classList.contains("open")) return;
     if (mascot.getAttribute("state") === "sleeping") setState(currentSectionState());
     resetSleep();
   }, { passive: true });
@@ -410,7 +422,23 @@
   stage.addEventListener("click", function () { toggleChat(); });
   bubble.addEventListener("click", function () { toggleChat(true); });
   closeBtn.addEventListener("click", function () { toggleChat(false); });
-  input.addEventListener("input", function () { if (isWaiting) return; setState(input.value.trim() ? "listening" : "idle"); });
+  var _hadText = false;
+  var _stateRaf = 0;
+  ["keydown", "keyup", "keypress"].forEach(function (ev) {
+    input.addEventListener(ev, function (e) { e.stopPropagation(); });
+  });
+  input.addEventListener("input", function (e) {
+    e.stopPropagation();
+    if (isWaiting) return;
+    var hasText = input.value.length > 0;
+    if (hasText === _hadText) return;
+    _hadText = hasText;
+    if (_stateRaf) cancelAnimationFrame(_stateRaf);
+    _stateRaf = requestAnimationFrame(function () {
+      _stateRaf = 0;
+      if (!isWaiting) setState(hasText ? "listening" : "idle");
+    });
+  });
 
   var step = 0; // 0=discover idea, 1=minimal tailored details, 2=collect channel/contact, 3=done
   var channel = "WhatsApp";
