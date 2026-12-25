@@ -276,6 +276,7 @@
       <button type="button" class="vc-ch" data-ch="Instagram">Instagram</button>
       <button type="button" class="vc-ch" data-ch="Email">Email</button>
     </div>
+    <div id="vcTypingBar" style="display:none;padding:6px 12px 2px;"><span class="vc-m bot typing" style="padding:8px 13px;"><span class="vc-dots"><span></span><span></span><span></span></span></span></div>
     <form class="vc-form" id="vcForm">
       <input id="vcInput" type="text" placeholder="Tell Rox what you want built…" autocomplete="off" />
       <button class="vc-send" type="submit">Send</button>
@@ -416,18 +417,25 @@
   var isWaiting = false;
   var typingEl = null;
   var sendBtn = form.querySelector(".vc-send");
+  var typingBar = document.getElementById("vcTypingBar");
+  var sessionId = "rox-" + Math.random().toString(36).slice(2, 10);
   function showTyping() {
-    hideTyping();
+    if (typingBar) typingBar.style.display = "block";
+    hideInlineTyping();
     typingEl = document.createElement("div");
     typingEl.className = "vc-m bot typing";
     typingEl.id = "vcTyping";
-    typingEl.innerHTML = '<span class="vc-dots"><span></span><span></span><span></span></span><span>Rox is thinking…</span>';
+    typingEl.innerHTML = '<span class="vc-dots"><span></span><span></span><span></span></span>';
     msgs.appendChild(typingEl);
     msgs.scrollTop = msgs.scrollHeight;
   }
-  function hideTyping() {
+  function hideInlineTyping() {
     if (typingEl && typingEl.parentNode) typingEl.parentNode.removeChild(typingEl);
     typingEl = null;
+  }
+  function hideTyping() {
+    hideInlineTyping();
+    if (typingBar) typingBar.style.display = "none";
   }
 
   chRow.querySelectorAll(".vc-ch").forEach(function (b) {
@@ -500,7 +508,7 @@
         var r = await fetch(window.VOLT_API_ENDPOINT, {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ message: val, history: history, channel: channel, issue: clientIssue || val, details: clientDetails, contact: clientContact }),
+          body: JSON.stringify({ sessionId: sessionId, message: val, history: history, channel: channel, issue: clientIssue || val, details: clientDetails, contact: clientContact }),
         });
         var data = await r.json();
         hideTyping();
