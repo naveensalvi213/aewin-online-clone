@@ -420,13 +420,8 @@
   var typingBar = document.getElementById("vcTypingBar");
   var sessionId = "rox-" + Math.random().toString(36).slice(2, 10);
   function showTyping() {
-    if (typingBar) typingBar.style.display = "block";
     hideInlineTyping();
-    typingEl = document.createElement("div");
-    typingEl.className = "vc-m bot typing";
-    typingEl.id = "vcTyping";
-    typingEl.innerHTML = '<span class="vc-dots"><span></span><span></span><span></span></span>';
-    msgs.appendChild(typingEl);
+    if (typingBar) typingBar.style.display = "block";
     msgs.scrollTop = msgs.scrollHeight;
   }
   function hideInlineTyping() {
