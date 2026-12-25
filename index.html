@@ -301,8 +301,9 @@
   var mountTries = 0;
   var mountTimer = setInterval(function () {
     mountTries++;
-    if (injectRoxCallout() || mountTries > 30) clearInterval(mountTimer);
-  }, 350);
+    injectRoxCallout();
+    if (mountTries > 18) clearInterval(mountTimer);
+  }, 500);
 
   var SECTION_STATE = { top: "idle", reviews: "listening", tools: "thinking", process: "speaking", pricing: "celebrating", faq: "thinking" };
   var sleepTimer = null, scrollTimer = null;
