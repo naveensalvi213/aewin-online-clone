@@ -107,7 +107,7 @@
     letter-spacing: -0.01em;
     backdrop-filter: blur(12px);
     -webkit-backdrop-filter: blur(12px);
-    transition: opacity 0.25s ease, transform 0.25s cubic-bezier(.22,1.4,.36,1), border-color 0.2s;
+    transition: opacity 0.65s ease, transform 0.65s cubic-bezier(.22,1,.36,1), border-color 0.2s;
   }
   #volt-bubble:hover {
     border-color: rgba(160, 92, 255, 0.65);
@@ -266,9 +266,9 @@
       lineIdx = (lineIdx + 1) % LINES.length;
       bubble.textContent = LINES[lineIdx];
       bubble.classList.remove("swap");
-    }, 260);
+    }, 700);
   }
-  setInterval(rotateBubble, 4200);
+  setInterval(rotateBubble, 9500);
 
   // Inject sleek "Meet Rox" callout + clickable example prompts right before #reviews (after React mounts)
   function injectRoxCallout() {
@@ -351,9 +351,10 @@
   closeBtn.addEventListener("click", function () { toggleChat(false); });
   input.addEventListener("input", function () { setState(input.value.trim() ? "listening" : "idle"); });
 
-  var step = 0;
+  var step = 0; // 0=discover idea, 1=minimal tailored details, 2=collect channel/contact, 3=done
   var channel = "WhatsApp";
   var clientIssue = "";
+  var clientDetails = "";
   var clientContact = "";
   var history = [];
 
@@ -376,8 +377,37 @@
   }
 
   function waLink() {
-    var txt = "Hi AEWIN AUTOMATES! New Rox chat lead:\nProject/Issue: " + clientIssue + "\nSend via: " + channel + "\nContact: " + clientContact;
+    var txt = [
+      "Hi AEWIN AUTOMATES! New Rox chat brief:",
+      "What to build: " + clientIssue,
+      "Details: " + (clientDetails || "Discussing on WhatsApp"),
+      "Send via: " + channel,
+      "Contact: " + clientContact
+    ].join("\n");
     return "https://wa.me/" + WA_NUMBER + "?text=" + encodeURIComponent(txt);
+  }
+
+  function smartTailoredReply(text) {
+    var t = text.toLowerCase();
+    if (/loyalty|stamp|card|cafe|café|coffee|bakery|reward/.test(t)) {
+      return "Yes — we can definitely build that digital loyalty card for you (Apple & Google Wallet, zero app needed). To start, I only need two tiny things: your shop name and what reward you want (e.g. Buy 7, get 8th free). Logo is optional!";
+    }
+    if (/salon|hair|booking|appoint|clinic|spa|gym/.test(t)) {
+      return "Yes — we can build a clean booking system for you, completely done-for-you. Just tell me your business name and the main 2–3 services or timings you offer — we’ll handle the entire design & setup.";
+    }
+    if (/whatsapp|lead|follow|outreach|bot|telegram|reply|dm|instagram|crm/.test(t)) {
+      return "100% doable — we build custom WhatsApp/Instagram lead & follow-up bots all the time. To keep it super simple, just tell me where your leads come from and what first message you usually send them.";
+    }
+    if (/dashboard|order|expense|revenue|track|sheet|inventory|app|admin/.test(t)) {
+      return "Yes, we can build a simple custom dashboard tailored to your exact numbers — no bloated software. Just share the 2–3 things you want to track (like orders, profit, or stock) and we’ll build it from scratch.";
+    }
+    if (/video|reel|edit|youtube|content|thumbnail|script/.test(t)) {
+      return "Definitely — we can set up a full content & video automation workflow for you. Just share your niche or channel handle and how many videos/posts you want per week.";
+    }
+    if (/web|site|landing|page|store|shop/.test(t)) {
+      return "Yes — we can design, build, and host that entire site for you cleanly. Just tell me what your business does and the one action you want visitors to take (book, call, or buy).";
+    }
+    return "Yes, we can definitely build that for you — we handle all the coding, design, and hosting ourselves. To scope it fast, just tell me in 1 line what problem it should solve and who will use it.";
   }
 
   form.addEventListener("submit", async function (e) {
@@ -389,12 +419,13 @@
     history.push({ role: "user", text: val });
     setState("thinking");
 
+    // Live Gemini + Beru backend proxy (when configured — zero API keys in public HTML!)
     if (window.VOLT_API_ENDPOINT) {
       try {
         var r = await fetch(window.VOLT_API_ENDPOINT, {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ message: val, history: history, channel: channel, issue: clientIssue || val, contact: clientContact }),
+          body: JSON.stringify({ message: val, history: history, channel: channel, issue: clientIssue || val, details: clientDetails, contact: clientContact }),
         });
         var data = await r.json();
         setState("speaking");
@@ -409,31 +440,38 @@
       }
     }
 
+    // Natural multi-turn intake flow when no live Gemini proxy URL is connected yet
     setTimeout(function () {
       if (step === 0) {
         clientIssue = val;
         step = 1;
         setState("speaking");
-        addMsg("Rox here — we can build that custom for you! Where should we send your finished tool & updates? Pick a channel below and type your contact:", "bot");
+        addMsg(smartTailoredReply(val), "bot");
+        input.placeholder = "Share those quick details…";
+      } else if (step === 1) {
+        clientDetails = val;
+        step = 2;
+        setState("speaking");
+        addMsg("Awesome — that’s plenty for us to start building! We’ll handle everything else ourselves. Where should we send your finished preview? Pick a channel below and drop your contact:", "bot");
         chRow.style.display = "flex";
         input.placeholder = "Your WhatsApp number…";
-      } else if (step === 1) {
+      } else if (step === 2) {
         clientContact = val;
-        step = 2;
+        step = 3;
         chRow.style.display = "none";
         setState("celebrating");
-        addMsg("All set! Tap below to send this brief straight to our team right now:", "bot",
-          '<br/><a class="vc-wa" target="_blank" rel="noopener" href="' + waLink() + '">Send to Team on WhatsApp →</a>');
+        addMsg("Got it! Everything is ready — tap below to send this brief straight to our team on WhatsApp:", "bot",
+          '<br/><a class="vc-wa" target="_blank" rel="noopener" href="' + waLink() + '">Send Brief on WhatsApp →</a>');
         input.placeholder = "Ask Rox anything else…";
       } else {
         setState("speaking");
-        addMsg("Got it — noted with your brief! Tap WhatsApp above anytime to get a direct reply from our team.", "bot");
+        addMsg("Noted! Feel free to keep chatting here — or tap WhatsApp above so our team starts building right away.", "bot");
       }
-    }, 480);
+    }, 620);
   });
 
-  setTimeout(function () { setState("speaking"); }, 1100);
-  setTimeout(function () { if (!chat.classList.contains("open")) setState(currentSectionState()); }, 3400);
+  setTimeout(function () { setState("speaking"); }, 1400);
+  setTimeout(function () { if (!chat.classList.contains("open")) setState(currentSectionState()); }, 4200);
   resetSleep();
 })();
 </script>
